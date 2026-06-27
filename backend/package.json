@@ -35,6 +35,14 @@
     "twilio": "^4.19.0",
     "ws": "^8.18.3"
   },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "testMatch": ["**/__tests__/**/*.test.ts"],
+    "globalSetup": "./src/__tests__/globalSetup.ts",
+    "globalTeardown": "./src/__tests__/globalTeardown.ts",
+    "testTimeout": 30000
+  },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
@@ -44,6 +52,7 @@
     "@types/mongoose": "^5.11.97",
     "@types/morgan": "^1.9.9",
     "@types/node": "^20.11.19",
+    "@types/supertest": "^7.2.0",
     "@types/ws": "^8.5.10",
     "@typescript-eslint/eslint-plugin": "^6.15.0",
     "@typescript-eslint/parser": "^6.15.0",

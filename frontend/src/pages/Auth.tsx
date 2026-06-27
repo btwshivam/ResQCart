@@ -228,14 +228,14 @@ export default function Auth() {
                       {(selectedRole === 'user' || selectedRole === 'rescue') && (
                         <div>
                           <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
-                            Phone number
+                            WhatsApp Number
                           </label>
                           <div className="relative">
                             <Field
                               id="phone"
                               name="phone"
                               className="mt-1 block w-full rounded-lg border-2 border-gray-200 shadow-sm focus:border-green-500 focus:ring focus:ring-green-200 focus:ring-opacity-50 transition-all duration-200 pl-4 py-3"
-                              placeholder="+1 (555) 000-0000"
+                              placeholder="+91 98765 43210"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3">
                               <span className="text-gray-400">📱</span>
@@ -244,6 +244,9 @@ export default function Auth() {
                           {errors.phone && touched.phone && (
                             <div className="text-red-500 text-sm mt-1">{errors.phone}</div>
                           )}
+                          <p className="mt-1 text-xs text-green-700 bg-green-50 border border-green-200 rounded px-2 py-1">
+                            Please register with your WhatsApp number — spoilage alerts will be sent here.
+                          </p>
                         </div>
                       )}
 

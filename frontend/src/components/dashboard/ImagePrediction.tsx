@@ -1,14 +1,21 @@
 import { useState, useRef, useEffect } from 'react';
 import { aimlApi } from '../../services/api';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
+import { authService } from '../../services/auth.service';
 
 interface Detection {
   box: number[];
+  fruit?: string;
   prediction: string;
+  spoilage_score?: number;
   confidence: number;
+  detection_confidence?: number;
   sensor_data: {
     ethylene_ppm: number;
     temperature_c: number;
     humidity_percent: number;
+    estimated_days_left?: number;
   };
   pricing: {
     action: string;
@@ -102,15 +109,49 @@ const ImagePrediction = () => {
       formData.append('file', selectedFile);
 
       const response = await aimlApi.detectItems(formData);
-      
+
       if (response.data.detections && response.data.detections.length > 0) {
-        setDetections(response.data.detections);
+        const detected: Detection[] = response.data.detections;
+        setDetections(detected);
+
+        // Send WhatsApp alert if any rotten items found
+        const hasRotten = detected.some(d =>
+          d.prediction?.includes('rotten') || d.prediction?.includes('spoiled')
+        );
+
+        if (hasRotten) {
+          const user = authService.getCurrentUser();
+          const phone = user?.phone;
+
+          if (phone) {
+            toast.loading('Sending WhatsApp alert...', { id: 'alert' });
+            try {
+              const alertRes = await axios.post('http://localhost:3000/api/alerts/spoilage', {
+                phone,
+                detections: detected,
+              });
+              if (alertRes.data.whatsappSent) {
+                toast.success(`WhatsApp alert sent to ${phone}`, { id: 'alert' });
+              } else {
+                toast.success(
+                  `Rescue request created. WhatsApp: ${alertRes.data.whatsappError || 'not sent'}`,
+                  { id: 'alert' }
+                );
+              }
+            } catch {
+              toast.error('Alert failed — check backend logs', { id: 'alert' });
+            }
+          } else {
+            toast.error('Rotten items detected! Login with WhatsApp number to receive alerts.');
+          }
+        } else {
+          toast.success('All items look fresh!');
+        }
       } else {
         setError('No objects were detected in the image. Try with a different image.');
       }
     } catch (err: any) {
       console.error('Error analyzing image:', err);
-      
       if (err.response && err.response.status === 503) {
         setError('The YOLO model is not available on the server. Please check server logs.');
       } else if (!navigator.onLine) {
@@ -118,16 +159,8 @@ const ImagePrediction = () => {
       } else {
         setError('Failed to analyze image. Please try again or check if the AIML service is running.');
       }
-      
-      // Reset service status and trigger a new check
-      setServiceStatus({
-        isRunning: false,
-        yolo_model_loaded: false,
-        cnn_model_loaded: false
-      });
+      setServiceStatus({ isRunning: false, yolo_model_loaded: false, cnn_model_loaded: false });
       setCheckingStatus(true);
-      
-      // Try to check service status again
       try {
         const statusResponse = await aimlApi.getStatus();
         setServiceStatus({
@@ -135,9 +168,8 @@ const ImagePrediction = () => {
           yolo_model_loaded: statusResponse.data.status.yolo_model_loaded,
           cnn_model_loaded: statusResponse.data.status.cnn_model_loaded
         });
-      } catch (statusErr) {
-        // Service is definitely down
-        console.error('Service status check failed:', statusErr);
+      } catch {
+        console.error('Service status check failed');
       } finally {
         setCheckingStatus(false);
       }
@@ -193,16 +225,17 @@ const ImagePrediction = () => {
         // Draw bounding boxes for each detection
         detections.forEach(detection => {
           const [x1, y1, x2, y2] = detection.box;
-          const color = detection.prediction === 'freshapples' ? '#4ade80' : '#ef4444';
-          
+          const color = detection.prediction.includes('fresh') ? '#4ade80' : '#ef4444';
+
           // Draw rectangle
           ctx.strokeStyle = color;
           ctx.lineWidth = 3;
           ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-          
+
           // Draw label background
           ctx.fillStyle = color;
-          const label = `${detection.prediction} (${Math.round(detection.confidence * 100)}%)`;
+          const conf = detection.detection_confidence ?? detection.confidence;
+          const label = `${detection.fruit ?? detection.prediction} (${Math.round(conf * 100)}%)`;
           const textWidth = ctx.measureText(label).width;
           ctx.fillRect(x1, y1 - 25, textWidth + 10, 25);
           

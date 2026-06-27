@@ -17,5 +17,9 @@ router.get('/at-risk', getAtRiskProducts);
 // Basic CRUD routes
 router.get('/', getAllProducts);
 router.post('/', createProduct);
+router.get('/:id', getProductById);
+router.put('/:id', updateProduct);
+router.delete('/:id', deleteProduct);
+router.post('/:id/price-reduction', applyPriceReduction);
 
 export default router;
